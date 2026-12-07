@@ -1,12 +1,4 @@
 {% extends "base.html" %}
-{% block nav %}
-<nav class="navbar bg-white shadow-sm">
-  <div class="container" style="max-width: 900px;">
-    <span class="navbar-brand fw-bold text-success">Hi, {{ session.username }}</span>
-    <a class="btn btn-outline-danger btn-sm" href="{{ url_for('logout') }}">Log Out</a>
-  </div>
-</nav>
-{% endblock %}
 {% block content %}
 <div class="card total-card shadow-sm mb-4 text-center p-4">
   <div>Total Savings</div>
@@ -17,44 +9,46 @@
   <div class="card-body">
     <h5 class="card-title">Add Deposit / Withdraw</h5>
     <form method="post" action="{{ url_for('add_transaction') }}" class="row g-2">
-      <div class="col-md-3">
+      <div class="col-6 col-md-3">
         <select name="kind" class="form-select">
           <option value="deposit">Deposit (+)</option>
           <option value="withdraw">Withdraw (−)</option>
         </select>
       </div>
-      <div class="col-md-3"><input name="amount" type="number" step="0.01" min="0.01" class="form-control" placeholder="Amount (₱)" required></div>
-      <div class="col-md-4"><input name="note" class="form-control" placeholder="Note (e.g., Payday)"></div>
-      <div class="col-md-2"><button class="btn btn-success w-100">Save</button></div>
+      <div class="col-6 col-md-3"><input name="amount" type="number" step="0.01" min="0.01" class="form-control" placeholder="Amount (₱)" required></div>
+      <div class="col-12 col-md-4"><input name="note" class="form-control" placeholder="Note (e.g., Payday)"></div>
+      <div class="col-12 col-md-2"><button class="btn btn-success w-100">Save</button></div>
     </form>
   </div>
 </div>
 
-<div class="card shadow-sm mb-4">
+<div class="card shadow-sm mb-4" id="goals">
   <div class="card-body">
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h5 class="card-title mb-0">Savings Goals</h5>
-      <button class="btn btn-sm btn-primary" data-bs-toggle="collapse" data-bs-target="#goalForm">+ Add Goal</button>
+      <button class="btn btn-sm btn-success" data-bs-toggle="collapse" data-bs-target="#goalForm">+ Add Goal</button>
     </div>
     <form id="goalForm" class="collapse {{ '' if goals else 'show' }} row g-2 mb-3" method="post" action="{{ url_for('add_goal') }}">
-      <div class="col-md-5"><input name="name" class="form-control" placeholder="Goal name (e.g., New Laptop)" required></div>
-      <div class="col-md-4"><input name="target" type="number" step="0.01" min="0.01" class="form-control" placeholder="Target (₱)" required></div>
-      <div class="col-md-3"><button class="btn btn-primary w-100">Create Goal</button></div>
+      <div class="col-12 col-md-5"><input name="name" class="form-control" placeholder="Goal name (e.g., New Laptop)" required></div>
+      <div class="col-12 col-md-4"><input name="target" type="number" step="0.01" min="0.01" class="form-control" placeholder="Target (₱)" required></div>
+      <div class="col-12 col-md-3"><button class="btn btn-success w-100">Create Goal</button></div>
     </form>
     {% if not goals %}<p class="text-muted mb-0">No goals yet. Create your first goal above!</p>{% endif %}
     {% for g in goals %}
-    <div class="mb-3">
-      <div class="d-flex justify-content-between">
+    <div class="mb-4">
+      <div class="d-flex flex-wrap justify-content-between">
         <strong>{{ g.name }}</strong>
         <span class="text-muted small">{{ balance|peso }} / {{ g.target|peso }}</span>
       </div>
-      <div class="progress my-1" style="height: 14px;">
+      <div class="progress my-2" style="height: 14px;">
         <div class="progress-bar {{ 'bg-success' if g.pct >= 100 else '' }}" style="width: {{ g.pct }}%">{{ g.pct }}%</div>
       </div>
-      <a class="btn btn-link btn-sm p-0" href="{{ url_for('edit_goal', gid=g.id) }}">Edit</a>
-      <form class="d-inline" method="post" action="{{ url_for('delete_goal', gid=g.id) }}" onsubmit="return confirm('Delete this goal?')">
-        <button class="btn btn-link btn-sm text-danger p-0 ms-2">Delete</button>
-      </form>
+      <div class="goal-actions d-flex gap-2">
+        <a class="btn btn-sm btn-outline-success" href="{{ url_for('edit_goal', gid=g.id) }}">Edit</a>
+        <form class="d-flex flex-fill flex-sm-grow-0" method="post" action="{{ url_for('delete_goal', gid=g.id) }}" onsubmit="return confirm('Delete this goal?')">
+          <button class="btn btn-sm btn-outline-danger flex-fill">Delete</button>
+        </form>
+      </div>
     </div>
     {% endfor %}
   </div>
@@ -65,16 +59,16 @@
     <h5 class="card-title">History</h5>
     {% if not txs %}<p class="text-muted mb-0">No transactions yet.</p>{% else %}
     <div class="table-responsive">
-      <table class="table align-middle">
+      <table class="table align-middle history">
         <thead><tr><th>Date</th><th>Type</th><th>Note</th><th class="text-end">Amount</th><th></th></tr></thead>
         <tbody>
         {% for t in txs %}
           <tr>
-            <td>{{ t.created_at }}</td>
-            <td><span class="badge bg-{{ 'success' if t.kind == 'deposit' else 'danger' }}">{{ t.kind|capitalize }}</span></td>
-            <td>{{ t.note }}</td>
-            <td class="text-end {{ 'text-success' if t.kind == 'deposit' else 'text-danger' }}">{{ '+' if t.kind == 'deposit' else '−' }}{{ t.amount|peso }}</td>
-            <td class="text-end text-nowrap">
+            <td data-label="Date">{{ t.created_at }}</td>
+            <td data-label="Type"><span class="badge bg-{{ 'success' if t.kind == 'deposit' else 'danger' }}">{{ t.kind|capitalize }}</span></td>
+            <td data-label="Note">{{ t.note }}</td>
+            <td data-label="Amount" class="text-end {{ 'text-success' if t.kind == 'deposit' else 'text-danger' }}">{{ '+' if t.kind == 'deposit' else '−' }}{{ t.amount|peso }}</td>
+            <td class="actions text-end text-nowrap">
               <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('edit_transaction', tid=t.id) }}">Edit</a>
               <form class="d-inline" method="post" action="{{ url_for('delete_transaction', tid=t.id) }}" onsubmit="return confirm('Delete this transaction?')">
                 <button class="btn btn-sm btn-outline-danger">Delete</button>

@@ -1,26 +1,29 @@
-{% extends "base.html" %}
-{% block content %}
-<div class="mx-auto" style="max-width: 420px;">
-  <h1 class="text-center text-success fw-bold mt-4 mb-4">💰 Savings Tracker</h1>
-  <div class="card shadow-sm">
-    <div class="card-header bg-white">
-      <ul class="nav nav-tabs card-header-tabs">
-        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#login">Log In</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#signup">Sign Up</button></li>
-      </ul>
-    </div>
-    <div class="card-body tab-content">
-      <form id="login" class="tab-pane fade show active" method="post" action="{{ url_for('login') }}">
-        <input class="form-control mb-3" name="username" placeholder="Username" required>
-        <input class="form-control mb-3" type="password" name="password" placeholder="Password" required>
-        <button class="btn btn-success w-100">Log In</button>
-      </form>
-      <form id="signup" class="tab-pane fade" method="post" action="{{ url_for('signup') }}">
-        <input class="form-control mb-3" name="username" placeholder="Username" required>
-        <input class="form-control mb-3" type="password" name="password" placeholder="Password (min 4 characters)" required>
-        <button class="btn btn-success w-100">Create Account</button>
-      </form>
+{% extends "auth_base.html" %}
+{% block title %}Log In · Savings Tracker{% endblock %}
+{% block auth_content %}
+<p class="auth-welcome">Savings Tracker</p>
+<h1 class="auth-heading">Login</h1>
+
+<form method="post" action="{{ url_for('login') }}" class="auth-form">
+  <div class="field">
+    <label for="l-user">Username</label>
+    <div class="field-row">
+      <input id="l-user" name="username" autocomplete="username" required>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-8 2.2-8 5v3h16v-3c0-2.8-3.6-5-8-5z"/></svg>
     </div>
   </div>
-</div>
+  <div class="field">
+    <label for="l-pass">Password</label>
+    <div class="field-row">
+      <input id="l-pass" type="password" name="password" autocomplete="current-password" required>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M21 2l-2 2-2-2-2 2 2 2-5.6 5.6a5.5 5.5 0 1 0 2 2L22 5z M7.5 20a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
+    </div>
+  </div>
+  <a class="auth-link right" href="{{ url_for('forgot') }}">Forgot Password?</a>
+
+  <div class="auth-actions">
+    <a class="btn-pill btn-white" href="{{ url_for('signup') }}">Sign Up</a>
+    <button class="btn-pill btn-grad">Log In</button>
+  </div>
+</form>
 {% endblock %}

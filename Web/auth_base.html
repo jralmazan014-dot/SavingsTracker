@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block body_class %}auth{% endblock %}
+{% block nav %}{% endblock %}
+{% block page %}
+<main class="auth-screen">
+  <span class="blob blob-main"></span>
+  <span class="blob c1"></span><span class="blob c2"></span><span class="blob c3"></span>
+  <div class="auth-body">
+    {% include "_flash.html" %}
+    {% block auth_content %}{% endblock %}
+  </div>
+</main>
+{% endblock %}

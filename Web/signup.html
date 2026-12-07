@@ -1,0 +1,47 @@
+{% extends "auth_base.html" %}
+{% block title %}Sign Up · Savings Tracker{% endblock %}
+{% block auth_content %}
+<h1 class="auth-heading mt-4">Sign up</h1>
+
+<form method="post" action="{{ url_for('signup') }}" class="auth-form">
+  <div class="field-pair">
+    <div class="field">
+      <label for="s-first">First name</label>
+      <div class="field-row"><input id="s-first" name="first_name" maxlength="50" value="{{ form.get('first_name', '') }}" required></div>
+    </div>
+    <div class="field">
+      <label for="s-last">Last name</label>
+      <div class="field-row"><input id="s-last" name="last_name" maxlength="50" value="{{ form.get('last_name', '') }}" required></div>
+    </div>
+  </div>
+  <div class="field">
+    <label for="s-user">Username</label>
+    <div class="field-row"><input id="s-user" name="username" autocomplete="username" maxlength="50" value="{{ form.get('username', '') }}" required></div>
+  </div>
+  <div class="field">
+    <label for="s-pass">Password (min 6 characters)</label>
+    <div class="field-row"><input id="s-pass" type="password" name="password" autocomplete="new-password" required></div>
+  </div>
+  <div class="field">
+    <label for="s-conf">Confirm Password</label>
+    <div class="field-row"><input id="s-conf" type="password" name="confirm_password" autocomplete="new-password" required></div>
+  </div>
+  <div class="field">
+    <label for="s-q">Recovery question (for forgot password)</label>
+    <div class="field-row">
+      <select id="s-q" name="security_question" required>
+        {% for q in questions %}<option {{ 'selected' if q == form.get('security_question') }}>{{ q }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <label for="s-a">Answer</label>
+    <div class="field-row"><input id="s-a" name="security_answer" value="{{ form.get('security_answer', '') }}" required></div>
+  </div>
+
+  <div class="auth-actions single">
+    <button class="btn-pill btn-grad">Sign Up</button>
+  </div>
+  <a class="auth-link center" href="{{ url_for('index') }}">I am already a member</a>
+</form>
+{% endblock %}

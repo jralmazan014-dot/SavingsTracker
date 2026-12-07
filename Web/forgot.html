@@ -1,0 +1,36 @@
+{% extends "auth_base.html" %}
+{% block title %}Forgot Password · Savings Tracker{% endblock %}
+{% block auth_content %}
+<p class="auth-welcome">{{ 'Answer your recovery question' if user else 'No worries!' }}</p>
+<h1 class="auth-heading">Reset password</h1>
+
+{% if not user %}
+<form method="post" class="auth-form">
+  <div class="field">
+    <label for="f-user">Username</label>
+    <div class="field-row"><input id="f-user" name="username" required></div>
+  </div>
+  <div class="auth-actions single"><button class="btn-pill btn-grad">Continue</button></div>
+</form>
+{% else %}
+<form method="post" class="auth-form">
+  <input type="hidden" name="step" value="reset">
+  <input type="hidden" name="username" value="{{ user.username }}">
+  <p class="fw-semibold">{{ user.security_question }}</p>
+  <div class="field">
+    <label for="f-ans">Your answer</label>
+    <div class="field-row"><input id="f-ans" name="answer" required></div>
+  </div>
+  <div class="field">
+    <label for="f-new">New password (min 6 characters)</label>
+    <div class="field-row"><input id="f-new" type="password" name="new_password" autocomplete="new-password" required></div>
+  </div>
+  <div class="field">
+    <label for="f-conf">Confirm new password</label>
+    <div class="field-row"><input id="f-conf" type="password" name="confirm_password" autocomplete="new-password" required></div>
+  </div>
+  <div class="auth-actions single"><button class="btn-pill btn-grad">Reset Password</button></div>
+</form>
+{% endif %}
+<a class="auth-link center" href="{{ url_for('index') }}">← Back to login</a>
+{% endblock %}
