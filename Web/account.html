@@ -10,8 +10,8 @@
       <input name="first_name" class="form-control" value="{{ current_user.first_name }}" maxlength="50" required></div>
     <div class="col-12 col-sm-6"><label class="form-label">Last name</label>
       <input name="last_name" class="form-control" value="{{ current_user.last_name }}" maxlength="50" required></div>
-    <div class="col-12"><label class="form-label">Username</label>
-      <input name="username" class="form-control" value="{{ current_user.username }}" maxlength="50" required></div>
+    <div class="col-12"><label class="form-label">Email address</label>
+      <input name="email" type="email" class="form-control" value="{{ current_user.email }}" maxlength="254" required></div>
     <div class="col-12"><button class="btn btn-success">Save Profile</button></div>
   </form>
 </div></div>

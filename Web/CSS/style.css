@@ -28,7 +28,7 @@ body.app { position: relative; overflow-x: hidden; }
 .hi-small { margin: 0; opacity: .9; }
 .hi-name { margin: 0; font-size: clamp(1.6rem, 6vw, 2rem); font-weight: 700;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.app-main { position: relative; z-index: 1; padding-top: 88px; }
+.app-main { position: relative; padding-top: 88px; }   /* no z-index: it would trap modals under their backdrop */
 
 /* top bar: 30% opaque so the bubbles show through */
 .app-topbar { position: sticky; top: 0; z-index: 20;
@@ -71,6 +71,9 @@ body.app .form-control:focus, body.app .form-select:focus {
 body.app .form-label { font-size: .75rem; color: var(--muted); margin-bottom: 0; }
 .progress { background: #e6f4ec; border-radius: 50px; height: 14px; }
 .progress-bar { background-color: var(--g); }
+
+.achieved-item { padding: .75rem 0; border-bottom: 1px solid #e3ede7; }
+.achieved-item:last-child { border-bottom: 0; padding-bottom: 0; }
 
 /* ============ AUTH PAGES (login / sign up / forgot) ============ */
 body.auth { margin: 0; background: #fff; min-height: 100vh; }
@@ -143,3 +146,66 @@ body.auth { margin: 0; background: #fff; min-height: 100vh; }
   .history td.actions { justify-content: flex-end; gap: .5rem; }
   .history td.actions::before { content: none; }
 }
+
+/* ============ v7: accounts, missions, goals, analytics ============ */
+.eye-btn { background: rgba(255,255,255,.2); border: 0; border-radius: 50%; width: 34px; height: 34px;
+  color: #fff; font-size: 1rem; line-height: 1; cursor: pointer; }
+.eye-btn:hover { background: rgba(255,255,255,.35); }
+
+.acc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+.account-card { position: relative; display: flex; align-items: center; gap: .85rem; padding: 1rem;
+  border: 1px solid #e3ede7; border-radius: 16px; background: #fff; transition: box-shadow .2s, transform .2s; }
+.account-card:hover { box-shadow: 0 8px 22px rgba(15,138,79,.15); transform: translateY(-2px); }
+.acc-icon { line-height: 1; }
+.acc-name { font-weight: 600; }
+.acc-type { font-size: .75rem; color: var(--muted); }
+.acc-balance { font-weight: 700; color: var(--g-dark); }
+.acc-edit { position: absolute; top: .6rem; right: .6rem; opacity: 0; transition: opacity .15s; }
+.account-card:hover .acc-edit, .acc-edit:focus { opacity: 1; }
+@media (hover: none) { .acc-edit { opacity: 1; } }   /* phones/tablets have no hover */
+.acc-settings summary { cursor: pointer; font-size: .85rem; color: var(--muted); }
+
+.mission { padding: .75rem 0; border-bottom: 1px solid #e3ede7; }
+.mission:last-child { border-bottom: 0; padding-bottom: 0; }
+.stars { display: flex; gap: .9rem; }
+.star-wrap { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.star-wrap small { font-size: .65rem; color: var(--muted); }
+.star { font-size: 1.9rem; color: #d5ddd8; transition: color .3s; }
+.star.on { color: #ffc107; text-shadow: 0 0 10px rgba(255,193,7,.6); }
+
+.left-toggle { background: none; border: 0; padding: 0; color: var(--g-dark); font-size: .85rem;
+  text-decoration: underline dotted; cursor: pointer; }
+.left-toggle:hover { color: var(--g); }
+
+.pills { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pill { padding: .35rem .9rem; border-radius: 50px; border: 1.5px solid var(--line); color: var(--ink);
+  text-decoration: none; font-size: .85rem; }
+.pill:hover { border-color: var(--g); }
+.pill.active { background: linear-gradient(90deg, var(--g-light), var(--g-dark)); border-color: transparent; color: #fff; }
+.chip { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .8rem; border-radius: 50px;
+  border: 1.5px solid var(--c); cursor: pointer; font-size: .85rem; user-select: none; }
+.chip input { accent-color: var(--c); }
+.chart-wrap { position: relative; height: 320px; }
+.dist-wrap { position: relative; height: 220px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .75rem; }
+.kpi { background: #fff; border: 1px solid #e3ede7; border-radius: 16px; padding: .85rem 1rem;
+  display: flex; flex-direction: column; box-shadow: 0 6px 20px rgba(15,138,79,.06); }
+.kpi span { font-size: .75rem; color: var(--muted); }
+.kpi strong { font-size: 1.1rem; word-break: break-word; }
+@media (max-width: 575.98px) { .app-tabs { gap: 1rem; font-size: .9rem; } .chart-wrap { height: 260px; } }
+.hi-name { color: #fff; }
+.modal-title { color: var(--ink); }
+.form-check-input:checked { background-color: var(--g); border-color: var(--g); }
+.form-check-input:focus { border-color: var(--g); box-shadow: 0 0 0 .2rem rgba(31,164,99,.25); }
+
+/* ============ icons (drawn in Web/_sprite.html) ============ */
+/* change --icon-color to recolor every icon, e.g. var(--g-dark) for green */
+:root { --icon-color: #1b2250; }
+.icon { width: 1.4em; height: 1.4em; fill: currentColor; color: var(--icon-color); --icon-cut: #fff;
+  vertical-align: -.3em; flex: none; }
+.icon.sm { width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+.acc-icon .icon { width: 2.4rem; height: 2.4rem; }
+.eye-btn { display: inline-flex; align-items: center; justify-content: center; }
+.eye-btn .icon { color: #fff; width: 20px; height: 20px; vertical-align: 0; }
+.mission strong .icon { margin-right: .15rem; }
+.mission strong .icon { width: 1.6em; height: 1.6em; vertical-align: -.35em; }

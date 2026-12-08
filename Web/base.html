@@ -8,12 +8,14 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='CSS/style.css') }}">
 </head>
 <body class="{% block body_class %}app{% endblock %}">
+  {% include "_sprite.html" %}
   {% block nav %}
   {% if current_user %}
   <div class="app-topbar">
     <nav class="app-tabs container app-container">
       <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">Dashboard</a>
-      <a href="{{ url_for('account') }}" class="{{ 'active' if request.endpoint == 'account' }}">Account</a>
+      <a href="{{ url_for('analytics') }}" class="{{ 'active' if request.endpoint == 'analytics' }}">Analytics</a>
+    <a href="{{ url_for('account') }}" class="{{ 'active' if request.endpoint == 'account' }}">Account</a>
       <a href="{{ url_for('logout') }}" class="logout">Log Out</a>
     </nav>
   </div>
@@ -22,7 +24,7 @@
     <span class="blob c1"></span><span class="blob c2"></span><span class="blob c3"></span>
     <div class="app-greet">
       <p class="hi-small">Welcome back,</p>
-      <h1 class="hi-name">{{ current_user.first_name or current_user.username }}</h1>
+      <h1 class="hi-name">{{ current_user.first_name or current_user.email }}</h1>
     </div>
   </div>
   {% endif %}
@@ -34,5 +36,6 @@
   </div>
   {% endblock %}
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

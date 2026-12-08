@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Analytics · Savings Tracker{% endblock %}
+{% block content %}
+<h4 class="mb-3">Analytics &amp; Summary</h4>
+
+<div class="card shadow-sm mb-4"><div class="card-body">
+  <div class="pills mb-3">
+    {% for k, l in periods %}<a class="pill {{ 'active' if k == period }}" href="{{ url_for('analytics', period=k) }}">{{ l }}</a>{% endfor %}
+  </div>
+  <div class="pills mb-3" id="series-toggles">
+    {% for key, label in CATEGORIES.items() %}
+    <label class="chip" style="--c: {{ colors[key] }}"><input type="checkbox" class="series-check" value="{{ key }}" checked><span>{{ label }}</span></label>
+    {% endfor %}
+  </div>
+  <div class="chart-wrap"><canvas id="mainChart" aria-label="Chart of income, expense, investment, savings and emergency fund"></canvas></div>
+  <p id="chart-note" class="small text-muted mt-2 mb-0">Showing {{ period_label }}. Tick or untick a category to show or hide it. Expense shows money going out; the others show net money in.</p>
+</div></div>
+
+<h5 class="mb-3">Summary · {{ period_label }}</h5>
+<div class="kpi-grid mb-4">
+  <div class="kpi"><span>Income</span><strong class="text-success">{{ summary.income|peso }}</strong></div>
+  <div class="kpi"><span>Expenses</span><strong class="text-danger">{{ summary.expense|peso }}</strong></div>
+  <div class="kpi"><span>Net cash flow</span><strong class="{{ 'text-success' if summary.net >= 0 else 'text-danger' }}">{{ summary.net|peso }}</strong></div>
+  <div class="kpi"><span>Savings rate</span><strong>{{ (summary.rate ~ '%') if summary.rate is not none else '—' }}</strong></div>
+  <div class="kpi"><span>Invested</span><strong>{{ summary.invested|peso }}</strong></div>
+  <div class="kpi"><span>Saved</span><strong>{{ summary.saved|peso }}</strong></div>
+  <div class="kpi"><span>Emergency fund</span><strong>{{ summary.emergency|peso }}</strong></div>
+  <div class="kpi"><span>Avg. daily spend</span><strong>{{ summary.avg_daily|peso }}</strong></div>
+  <div class="kpi"><span>Goals achieved</span><strong>{{ summary.goals_count }} · {{ summary.goal_spent|peso }}</strong></div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-12 col-lg-6">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h6 class="card-title">Where your money is</h6>
+      <p class="mb-2"><strong>{{ summary.total|peso }}</strong> <span class="text-muted small">total savings</span></p>
+      {% for k, v in ACCOUNT_TYPES.items() %}
+      <div class="d-flex justify-content-between small py-1"><span>{{ icon(ACCOUNT_ICONS[k], 'sm') }} {{ v }}</span><span>{{ by_type[k]|peso }}</span></div>
+      {% endfor %}
+      {% if dist.data %}<div class="dist-wrap mt-3"><canvas id="distChart"></canvas></div>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-12 col-lg-6">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h6 class="card-title">Top expenses</h6>
+      {% if summary.top_expenses %}
+        {% for note, amt in summary.top_expenses %}
+        <div class="d-flex justify-content-between small py-1 border-bottom"><span class="text-truncate me-2">{{ note }}</span><span class="text-danger">{{ amt|peso }}</span></div>
+        {% endfor %}
+        {% if summary.biggest %}<p class="small text-muted mt-3 mb-0">Biggest single expense: <strong>{{ summary.biggest.amount|peso }}</strong> ({{ summary.biggest.note }}) on {{ summary.biggest.date|dt }}</p>{% endif %}
+      {% else %}<p class="text-muted small mb-0">No expenses in this period.</p>{% endif %}
+    </div></div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4"><div class="card-body">
+  <h6 class="card-title">🏆 Goals achieved in this period</h6>
+  {% if not achieved %}<p class="text-muted small mb-0">No goals achieved in this period.</p>{% endif %}
+  {% for g in achieved %}
+  <div class="achieved-item">
+    <strong>✅ {{ g.name }}</strong> <span class="small text-muted">· {{ g.achieved_at|dt }} · {{ g.spent|peso }}</span>
+    <div class="small text-muted">From: {% for p in g.parts %}{{ icon(ACCOUNT_ICONS[p.type], 'sm') if p.type }} {{ p.name }} {{ p.amount|peso }}{{ ' · ' if not loop.last }}{% endfor %}</div>
+  </div>
+  {% endfor %}
+</div></div>
+
+<script id="chart-data" type="application/json">{{ chart|tojson }}</script>
+<script id="dist-data" type="application/json">{{ dist|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  if (typeof Chart === 'undefined') { document.getElementById('chart-note').textContent = 'The chart library could not load. Check your internet connection and refresh.'; return; }
+  var data = JSON.parse(document.getElementById('chart-data').textContent);
+  var peso = function (v) { return '₱' + Number(v).toLocaleString('en-PH'); };
+  var many = data.labels.length > 40;
+  var chart = new Chart(document.getElementById('mainChart'), {
+    type: 'line',
+    data: { labels: data.labels, datasets: data.datasets.map(function (d) {
+      return { label: d.label, data: d.data, borderColor: d.color, backgroundColor: d.color, tension: 0.3,
+               pointRadius: many ? 0 : 3, borderWidth: 2, fill: false };
+    }) },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + peso(c.parsed.y); } } } },
+      scales: { y: { ticks: { callback: peso } }, x: { ticks: { maxTicksLimit: 12, maxRotation: 0 } } } }
+  });
+  document.querySelectorAll('.series-check').forEach(function (cb, i) {
+    cb.addEventListener('change', function () { chart.setDatasetVisibility(i, cb.checked); chart.update(); });
+  });
+  var dist = JSON.parse(document.getElementById('dist-data').textContent), el = document.getElementById('distChart');
+  if (el && dist.data.length) {
+    new Chart(el, { type: 'doughnut',
+      data: { labels: dist.labels, datasets: [{ data: dist.data, backgroundColor: ['#1fa463', '#3ad48a', '#0f8a4f', '#7be0a6', '#3b82f6', '#f5a524', '#8b5cf6', '#e5484d'] }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' },
+        tooltip: { callbacks: { label: function (c) { return c.label + ': ' + peso(c.parsed); } } } } } });
+  }
+})();
+</script>
+{% endblock %}

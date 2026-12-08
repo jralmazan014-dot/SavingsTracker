@@ -15,8 +15,8 @@
     </div>
   </div>
   <div class="field">
-    <label for="s-user">Username</label>
-    <div class="field-row"><input id="s-user" name="username" autocomplete="username" maxlength="50" value="{{ form.get('username', '') }}" required></div>
+    <label for="s-user">Email address</label>
+    <div class="field-row"><input id="s-user" type="email" name="email" autocomplete="email" maxlength="254" value="{{ form.get('email', '') }}" required></div>
   </div>
   <div class="field">
     <label for="s-pass">Password (min 6 characters)</label>

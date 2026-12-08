@@ -1,27 +1,70 @@
 {% extends "base.html" %}
 {% block content %}
+
+<!-- TOTAL SAVINGS -->
 <div class="card total-card shadow-sm mb-4 text-center p-4">
-  <div>Total Savings</div>
-  <div class="amount">{{ balance|peso }}</div>
+  <div class="d-flex justify-content-center align-items-center gap-2">
+    <span>Total Savings</span>
+    <button type="button" id="toggle-total" class="eye-btn" aria-label="Hide or show total savings" title="Hide / show"><svg class="icon" aria-hidden="true"><use id="eye-use" href="#i-eye"/></svg></button>
+  </div>
+  <div class="amount" id="total-amount" data-text="{{ balance|peso }}">{{ balance|peso }}</div>
+  <div class="small opacity-75">across all your banks, digital banks and cash</div>
 </div>
 
-<div class="card shadow-sm mb-4">
+<!-- BANK / DIGITAL BANK / CASH -->
+<div class="card shadow-sm mb-4" id="accounts">
   <div class="card-body">
-    <h5 class="card-title">Add Deposit / Withdraw</h5>
-    <form method="post" action="{{ url_for('add_transaction') }}" class="row g-2">
-      <div class="col-6 col-md-3">
-        <select name="kind" class="form-select">
-          <option value="deposit">Deposit (+)</option>
-          <option value="withdraw">Withdraw (−)</option>
+    <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+      <h5 class="card-title mb-0">Bank · Digital Bank · Cash</h5>
+      <button class="btn btn-sm btn-success" data-bs-toggle="collapse" data-bs-target="#accountForm">+ Add Bank / Digital Bank / Cash</button>
+    </div>
+    <form id="accountForm" class="collapse {{ '' if accounts else 'show' }} row g-2 mb-3" method="post" action="{{ url_for('add_account') }}">
+      <div class="col-12 col-md-4">
+        <select name="type" class="form-select">
+          {% for k, v in ACCOUNT_TYPES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}
         </select>
       </div>
-      <div class="col-6 col-md-3"><input name="amount" type="number" step="0.01" min="0.01" class="form-control" placeholder="Amount (₱)" required></div>
-      <div class="col-12 col-md-4"><input name="note" class="form-control" placeholder="Note (e.g., Payday)"></div>
-      <div class="col-12 col-md-2"><button class="btn btn-success w-100">Save</button></div>
+      <div class="col-12 col-md-5"><input name="name" class="form-control" placeholder="Name (e.g., BDO, GCash, Wallet)" maxlength="40" required></div>
+      <div class="col-12 col-md-3"><button class="btn btn-success w-100">Add</button></div>
     </form>
+    {% if not accounts %}<p class="text-muted mb-0">No accounts yet. Add your first bank, digital bank or cash above.</p>{% endif %}
+    <div class="acc-grid">
+      {% for a in accounts %}
+      <div class="account-card">
+        <div class="acc-icon">{{ icon(ACCOUNT_ICONS[a.type]) }}</div>
+        <div class="acc-info">
+          <div class="acc-name">{{ a.name }}</div>
+          <div class="acc-type">{{ ACCOUNT_TYPES[a.type] }}</div>
+          <div class="acc-balance">{{ a.balance|peso }}</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-success acc-edit" data-bs-toggle="modal" data-bs-target="#txModal"
+                data-id="{{ a.id }}" data-name="{{ a.name }}">Edit</button>
+      </div>
+      {% endfor %}
+    </div>
   </div>
 </div>
 
+<!-- MISSIONS -->
+<div class="card shadow-sm mb-4" id="missions">
+  <div class="card-body">
+    <h5 class="card-title">Missions</h5>
+    {% for m in missions %}
+    <div class="mission">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <strong>{{ m.title }}</strong>
+        <div class="stars" aria-label="{{ m.earned }} of 3 stars">
+          {% for s in m.stars %}<span class="star-wrap"><span class="star {{ 'on' if s.reached }}">★</span><small>{{ s.label }}</small></span>{% endfor %}
+        </div>
+      </div>
+      <div class="progress my-2"><div class="progress-bar" style="width: {{ m.pct }}%"></div></div>
+      <div class="small text-muted">{% if m.next_label %}{{ m.value|peso }} of {{ m.next_label }}{% else %}All 3 stars earned! 🎉{% endif %}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- SAVINGS GOALS -->
 <div class="card shadow-sm mb-4" id="goals">
   <div class="card-body">
     <div class="d-flex justify-content-between align-items-center mb-3">
@@ -30,23 +73,26 @@
     </div>
     <form id="goalForm" class="collapse {{ '' if goals else 'show' }} row g-2 mb-3" method="post" action="{{ url_for('add_goal') }}">
       <div class="col-12 col-md-5"><input name="name" class="form-control" placeholder="Goal name (e.g., New Laptop)" required></div>
-      <div class="col-12 col-md-4"><input name="target" type="number" step="0.01" min="0.01" class="form-control" placeholder="Target (₱)" required></div>
+      <div class="col-12 col-md-4"><input name="target" type="number" step="0.01" min="0.01" class="form-control" placeholder="Goal price (₱)" required></div>
       <div class="col-12 col-md-3"><button class="btn btn-success w-100">Create Goal</button></div>
     </form>
-    {% if not goals %}<p class="text-muted mb-0">No goals yet. Create your first goal above!</p>{% endif %}
+    {% if not goals %}<p class="text-muted mb-0">{{ 'No active goals. Add a new one above!' if achieved else 'No goals yet. Create your first goal above!' }}</p>{% endif %}
     {% for g in goals %}
-    <div class="mb-4">
-      <div class="d-flex flex-wrap justify-content-between">
+    <div class="mb-4 goal-item">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-1">
         <strong>{{ g.name }}</strong>
-        <span class="text-muted small">{{ balance|peso }} / {{ g.target|peso }}</span>
+        <button type="button" class="left-toggle" title="Click to see how much is left">{{ balance|peso }} / {{ g.target|peso }}</button>
       </div>
-      <div class="progress my-2" style="height: 14px;">
-        <div class="progress-bar {{ 'bg-success' if g.pct >= 100 else '' }}" style="width: {{ g.pct }}%">{{ g.pct }}%</div>
+      <div class="progress my-2"><div class="progress-bar {{ 'bg-success' if g.pct >= 100 else '' }}" style="width: {{ g.pct }}%">{{ g.pct }}%</div></div>
+      <div class="left-info d-none small fw-semibold {{ 'text-danger' if g.left > 0 else 'text-success' }}">
+        {% if g.left > 0 %}Left to reach: −{{ g.left|peso }}{% else %}Ready! You have {{ (0 - g.left)|peso }} more than needed.{% endif %}
       </div>
-      <div class="goal-actions d-flex gap-2">
+      <div class="goal-actions d-flex flex-wrap gap-2 mt-2">
+        <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#achieveModal"
+                data-id="{{ g.id }}" data-name="{{ g.name }}" data-target="{{ g.target }}">✔ Achieved</button>
         <a class="btn btn-sm btn-outline-success" href="{{ url_for('edit_goal', gid=g.id) }}">Edit</a>
-        <form class="d-flex flex-fill flex-sm-grow-0" method="post" action="{{ url_for('delete_goal', gid=g.id) }}" onsubmit="return confirm('Delete this goal?')">
-          <button class="btn btn-sm btn-outline-danger flex-fill">Delete</button>
+        <form class="d-flex" method="post" action="{{ url_for('delete_goal', gid=g.id) }}" onsubmit="return confirm('Delete this goal?')">
+          <button class="btn btn-sm btn-outline-danger">Delete</button>
         </form>
       </div>
     </div>
@@ -54,25 +100,50 @@
   </div>
 </div>
 
+<!-- ACHIEVED GOALS -->
+<div class="card shadow-sm mb-4" id="achieved">
+  <div class="card-body">
+    <h5 class="card-title">Achieved Goals</h5>
+    {% if not achieved %}<p class="text-muted mb-0">Nothing here yet. Press <strong>Achieved</strong> on a goal when you've bought it.</p>{% endif %}
+    {% for g in achieved %}
+    <div class="achieved-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <strong>{{ g.name }}</strong>
+        <div class="small text-muted">{{ g.achieved_at|dt }} · Paid {{ g.spent|peso }}</div>
+        <div class="small text-muted">From: {% for p in g.parts %}{{ icon(ACCOUNT_ICONS[p.type], 'sm') if p.type }} {{ p.name }} {{ p.amount|peso }}{{ ' · ' if not loop.last }}{% endfor %}</div>
+      </div>
+      <div class="d-flex gap-2">
+        <form method="post" action="{{ url_for('unachieve_goal', gid=g.id) }}" onsubmit="return confirm('Undo? The money will go back to the accounts it came from.')"><button class="btn btn-sm btn-outline-success">Undo</button></form>
+        <form method="post" action="{{ url_for('delete_goal', gid=g.id) }}" onsubmit="return confirm('Delete this achieved goal? Its payment stays in your history.')"><button class="btn btn-sm btn-outline-danger">Delete</button></form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- HISTORY -->
 <div class="card shadow-sm">
   <div class="card-body">
     <h5 class="card-title">History</h5>
-    {% if not txs %}<p class="text-muted mb-0">No transactions yet.</p>{% else %}
+    {% if not txs %}<p class="text-muted mb-0">No transactions yet. Hover an account above and press Edit to add one.</p>{% else %}
     <div class="table-responsive">
       <table class="table align-middle history">
-        <thead><tr><th>Date</th><th>Type</th><th>Note</th><th class="text-end">Amount</th><th></th></tr></thead>
+        <thead><tr><th>Date</th><th>Account</th><th>Category</th><th>Note</th><th class="text-end">Amount</th><th></th></tr></thead>
         <tbody>
         {% for t in txs %}
           <tr>
-            <td data-label="Date">{{ t.created_at }}</td>
-            <td data-label="Type"><span class="badge bg-{{ 'success' if t.kind == 'deposit' else 'danger' }}">{{ t.kind|capitalize }}</span></td>
+            <td data-label="Date">{{ t.created_at|dt }}</td>
+            <td data-label="Account">{{ icon(ACCOUNT_ICONS[t.account_type], 'sm') if t.account_type }} {{ t.account_name or '—' }}</td>
+            <td data-label="Category"><span class="badge {{ 'bg-warning text-dark' if t.category == 'goal' else 'bg-secondary-subtle text-secondary-emphasis' }}">{{ 'Goal' if t.category == 'goal' else CATEGORIES.get(t.category, t.category) }}</span></td>
             <td data-label="Note">{{ t.note }}</td>
-            <td data-label="Amount" class="text-end {{ 'text-success' if t.kind == 'deposit' else 'text-danger' }}">{{ '+' if t.kind == 'deposit' else '−' }}{{ t.amount|peso }}</td>
+            <td data-label="Amount" class="text-end text-nowrap {{ 'text-success' if t.kind == 'deposit' else 'text-danger' }}">{{ '+' if t.kind == 'deposit' else '−' }}{{ t.amount|peso }}</td>
             <td class="actions text-end text-nowrap">
+              {% if not t.goal_id %}
               <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('edit_transaction', tid=t.id) }}">Edit</a>
               <form class="d-inline" method="post" action="{{ url_for('delete_transaction', tid=t.id) }}" onsubmit="return confirm('Delete this transaction?')">
                 <button class="btn btn-sm btn-outline-danger">Delete</button>
               </form>
+              {% else %}<span class="small text-muted">{{ t.goal_name or 'Goal' }}</span>{% endif %}
             </td>
           </tr>
         {% endfor %}
@@ -82,4 +153,138 @@
     {% endif %}
   </div>
 </div>
+
+<!-- MODAL: edit an account (deposit / withdraw) -->
+<div class="modal fade" id="txModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" id="txForm" data-action="{{ url_for('account_transaction', aid=0) }}">
+        <div class="modal-header"><h5 class="modal-title" id="tx-title">Edit account</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-6"><label class="form-label">Type</label>
+              <select name="kind" class="form-select"><option value="deposit">Deposit (+)</option><option value="withdraw">Withdraw (−)</option></select></div>
+            <div class="col-6"><label class="form-label">Amount (₱)</label>
+              <input name="amount" type="number" step="0.01" min="0.01" class="form-control" placeholder="0.00" required></div>
+            <div class="col-12"><label class="form-label">Category</label>
+              <select name="category" class="form-select">{% for k, v in CATEGORIES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+            <div class="col-12"><label class="form-label">Note</label>
+              <input name="note" class="form-control" placeholder="e.g., Payday"></div>
+          </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-success">Save</button></div>
+      </form>
+      <details class="px-3 pb-3 acc-settings">
+        <summary>Rename or delete this account</summary>
+        <form method="post" id="renameForm" data-action="{{ url_for('rename_account', aid=0) }}" class="d-flex gap-2 mt-2">
+          <input name="name" id="rename-input" class="form-control" maxlength="40" required>
+          <button class="btn btn-sm btn-outline-success">Rename</button>
+        </form>
+        <form method="post" id="deleteForm" data-action="{{ url_for('delete_account', aid=0) }}" class="mt-2"
+              onsubmit="return confirm('Delete this account and ALL its transactions?')">
+          <button class="btn btn-sm btn-outline-danger">Delete account</button>
+        </form>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: achieved goal -> choose which accounts pay for it -->
+<div class="modal fade" id="achieveModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" id="achieveForm" data-action="{{ url_for('achieve_goal', gid=0) }}">
+      <div class="modal-header"><h5 class="modal-title">✔ Achieved: <span id="ach-name"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        {% if accounts %}
+        <p class="small text-muted">Choose which bank, digital bank or cash pays for it. The amounts must add up to <strong id="ach-target"></strong>.</p>
+        {% for a in accounts %}
+        <div class="ach-row d-flex align-items-center gap-2 mb-2">
+          <input type="checkbox" class="form-check-input ach-check" name="accounts" value="{{ a.id }}" id="ach-{{ a.id }}" data-balance="{{ a.balance }}">
+          <label for="ach-{{ a.id }}" class="flex-fill">{{ icon(ACCOUNT_ICONS[a.type], 'sm') }} {{ a.name }} <small class="text-muted d-block">{{ a.balance|peso }} available</small></label>
+          <input type="number" step="0.01" min="0.01" max="{{ a.balance }}" class="form-control ach-amt" name="amount_{{ a.id }}" placeholder="₱0.00" disabled style="max-width: 130px;">
+        </div>
+        {% endfor %}
+        <div id="ach-sum" class="small fw-semibold mt-3"></div>
+        {% else %}
+        <p class="mb-0">Add a bank, digital bank or cash first, then you can pay for this goal from it.</p>
+        {% endif %}
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-success" id="ach-submit" disabled>Mark as Achieved</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var peso = function (n) { return '₱' + Number(n).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
+
+  /* hide / show total savings */
+  var amt = document.getElementById('total-amount'), eye = document.getElementById('toggle-total');
+  function applyHidden(h) { amt.textContent = h ? '₱ ••••••' : amt.dataset.text; document.getElementById('eye-use').setAttribute('href', h ? '#i-eye-off' : '#i-eye'); }
+  var hidden = false;
+  try { hidden = localStorage.getItem('hideTotal') === '1'; } catch (e) {}
+  applyHidden(hidden);
+  eye.addEventListener('click', function () {
+    hidden = !hidden; applyHidden(hidden);
+    try { localStorage.setItem('hideTotal', hidden ? '1' : '0'); } catch (e) {}
+  });
+
+  /* click "₱total / ₱goal" to see what is left */
+  document.querySelectorAll('.left-toggle').forEach(function (b) {
+    b.addEventListener('click', function () { b.closest('.goal-item').querySelector('.left-info').classList.toggle('d-none'); });
+  });
+
+  /* account modal */
+  var txModal = document.getElementById('txModal');
+  txModal.addEventListener('show.bs.modal', function (e) {
+    var b = e.relatedTarget; if (!b) return;
+    var id = b.dataset.id;
+    document.getElementById('tx-title').textContent = 'Edit ' + b.dataset.name;
+    ['txForm', 'renameForm', 'deleteForm'].forEach(function (f) {
+      var el = document.getElementById(f); el.action = el.dataset.action.replace('/0/', '/' + id + '/');
+    });
+    document.getElementById('rename-input').value = b.dataset.name;
+    document.getElementById('txForm').reset();
+  });
+
+  /* achieved modal */
+  var form = document.getElementById('achieveForm'), modal = document.getElementById('achieveModal'), target = 0;
+  var checks = [].slice.call(form.querySelectorAll('.ach-check')), submit = document.getElementById('ach-submit'), sumEl = document.getElementById('ach-sum');
+  function rowAmt(c) { return c.closest('.ach-row').querySelector('.ach-amt'); }
+  function update() {
+    var sum = 0, n = 0;
+    checks.forEach(function (c) {
+      var a = rowAmt(c); a.disabled = !c.checked;
+      if (c.checked) { n++; sum += parseFloat(a.value) || 0; } else { a.value = ''; }
+    });
+    if (!sumEl) return;
+    var ok = n > 0 && Math.abs(sum - target) < 0.005;
+    sumEl.textContent = n ? ('Allocated ' + peso(sum) + ' of ' + peso(target)) : '';
+    sumEl.className = 'small fw-semibold mt-3 ' + (ok ? 'text-success' : 'text-danger');
+    submit.disabled = !ok;
+  }
+  checks.forEach(function (c) {
+    c.addEventListener('change', function () {
+      if (c.checked) {   // suggest the part that is still missing
+        var others = 0; checks.forEach(function (o) { if (o !== c && o.checked) others += parseFloat(rowAmt(o).value) || 0; });
+        var need = Math.max(0, target - others), a = rowAmt(c);
+        a.disabled = false; a.value = need > 0 ? Math.min(need, parseFloat(c.dataset.balance)).toFixed(2) : '';
+      }
+      update();
+    });
+    rowAmt(c).addEventListener('input', update);
+  });
+  modal.addEventListener('show.bs.modal', function (e) {
+    var b = e.relatedTarget; if (!b) return;
+    target = parseFloat(b.dataset.target);
+    form.action = form.dataset.action.replace('/0/', '/' + b.dataset.id + '/');
+    document.getElementById('ach-name').textContent = b.dataset.name;
+    var t = document.getElementById('ach-target'); if (t) t.textContent = peso(target);
+    checks.forEach(function (c) { c.checked = false; }); update();
+  });
+})();
+</script>
 {% endblock %}

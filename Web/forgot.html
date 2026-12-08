@@ -7,15 +7,15 @@
 {% if not user %}
 <form method="post" class="auth-form">
   <div class="field">
-    <label for="f-user">Username</label>
-    <div class="field-row"><input id="f-user" name="username" required></div>
+    <label for="f-user">Email address</label>
+    <div class="field-row"><input id="f-user" type="email" name="email" required></div>
   </div>
   <div class="auth-actions single"><button class="btn-pill btn-grad">Continue</button></div>
 </form>
 {% else %}
 <form method="post" class="auth-form">
   <input type="hidden" name="step" value="reset">
-  <input type="hidden" name="username" value="{{ user.username }}">
+  <input type="hidden" name="email" value="{{ user.email }}">
   <p class="fw-semibold">{{ user.security_question }}</p>
   <div class="field">
     <label for="f-ans">Your answer</label>
