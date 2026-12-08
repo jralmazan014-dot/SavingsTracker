@@ -15,7 +15,7 @@
 <div class="card shadow-sm mb-4" id="accounts">
   <div class="card-body">
     <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
-      <h5 class="card-title mb-0">Bank · Digital Bank · Cash</h5>
+      <h5 class="card-title mb-0">Fund Location</h5>
       <button class="btn btn-sm btn-success" data-bs-toggle="collapse" data-bs-target="#accountForm">+ Add Bank / Digital Bank / Cash</button>
     </div>
     <form id="accountForm" class="collapse {{ '' if accounts else 'show' }} row g-2 mb-3" method="post" action="{{ url_for('add_account') }}">
@@ -42,25 +42,6 @@
       </div>
       {% endfor %}
     </div>
-  </div>
-</div>
-
-<!-- MISSIONS -->
-<div class="card shadow-sm mb-4" id="missions">
-  <div class="card-body">
-    <h5 class="card-title">Missions</h5>
-    {% for m in missions %}
-    <div class="mission">
-      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <strong>{{ m.title }}</strong>
-        <div class="stars" aria-label="{{ m.earned }} of 3 stars">
-          {% for s in m.stars %}<span class="star-wrap"><span class="star {{ 'on' if s.reached }}">★</span><small>{{ s.label }}</small></span>{% endfor %}
-        </div>
-      </div>
-      <div class="progress my-2"><div class="progress-bar" style="width: {{ m.pct }}%"></div></div>
-      <div class="small text-muted">{% if m.next_label %}{{ m.value|peso }} of {{ m.next_label }}{% else %}All 3 stars earned! 🎉{% endif %}</div>
-    </div>
-    {% endfor %}
   </div>
 </div>
 
@@ -122,7 +103,7 @@
 </div>
 
 <!-- HISTORY -->
-<div class="card shadow-sm">
+<div class="card shadow-sm mb-4" id="history">
   <div class="card-body">
     <h5 class="card-title">History</h5>
     {% if not txs %}<p class="text-muted mb-0">No transactions yet. Hover an account above and press Edit to add one.</p>{% else %}
@@ -134,7 +115,7 @@
           <tr>
             <td data-label="Date">{{ t.created_at|dt }}</td>
             <td data-label="Account">{{ icon(ACCOUNT_ICONS[t.account_type], 'sm') if t.account_type }} {{ t.account_name or '—' }}</td>
-            <td data-label="Category"><span class="badge {{ 'bg-warning text-dark' if t.category == 'goal' else 'bg-secondary-subtle text-secondary-emphasis' }}">{{ 'Goal' if t.category == 'goal' else CATEGORIES.get(t.category, t.category) }}</span></td>
+            <td data-label="Category"><span class="badge bg-secondary-subtle text-secondary-emphasis">{{ CATEGORIES.get(t.category, t.category) }}</span>{% if t.goal_id %} <span class="badge bg-warning text-dark">Goal</span>{% endif %}</td>
             <td data-label="Note">{{ t.note }}</td>
             <td data-label="Amount" class="text-end text-nowrap {{ 'text-success' if t.kind == 'deposit' else 'text-danger' }}">{{ '+' if t.kind == 'deposit' else '−' }}{{ t.amount|peso }}</td>
             <td class="actions text-end text-nowrap">
@@ -151,6 +132,25 @@
       </table>
     </div>
     {% endif %}
+  </div>
+</div>
+
+<!-- MISSIONS -->
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h5 class="card-title">Missions</h5>
+    {% for m in missions %}
+    <div class="mission">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <strong>{{ m.title }}</strong>
+        <div class="stars" aria-label="{{ m.earned }} of 3 stars">
+          {% for s in m.stars %}<span class="star-wrap"><span class="star {{ 'on' if s.reached }}">★</span><small>{{ s.label }}</small></span>{% endfor %}
+        </div>
+      </div>
+      <div class="progress my-2"><div class="progress-bar" style="width: {{ m.pct }}%"></div></div>
+      <div class="small text-muted">{% if m.next_label %}{{ m.value|peso }} of {{ m.next_label }}{% else %}All 3 stars earned! 🎉{% endif %}</div>
+    </div>
+    {% endfor %}
   </div>
 </div>
 
@@ -214,6 +214,8 @@
     </form>
   </div>
 </div>
+
+
 {% endblock %}
 
 {% block scripts %}

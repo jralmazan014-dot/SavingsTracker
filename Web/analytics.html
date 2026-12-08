@@ -4,16 +4,26 @@
 <h4 class="mb-3">Analytics &amp; Summary</h4>
 
 <div class="card shadow-sm mb-4"><div class="card-body">
-  <div class="pills mb-3">
-    {% for k, l in periods %}<a class="pill {{ 'active' if k == period }}" href="{{ url_for('analytics', period=k) }}">{{ l }}</a>{% endfor %}
-  </div>
-  <div class="pills mb-3" id="series-toggles">
-    {% for key, label in CATEGORIES.items() %}
-    <label class="chip" style="--c: {{ colors[key] }}"><input type="checkbox" class="series-check" value="{{ key }}" checked><span>{{ label }}</span></label>
-    {% endfor %}
+  <div class="filter-row mb-3">
+    <div class="dropdown">
+      <button type="button" class="menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Choose timeframe" title="Choose timeframe">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <ul class="dropdown-menu">
+        {% for k, l in periods %}
+        <li><a class="dropdown-item {{ 'active' if k == period }}" href="{{ url_for('analytics', period=k) }}">{{ l }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="filter-scroll" id="series-toggles">
+      <span class="pill active">{{ period_label }}</span>
+      {% for key, label in CATEGORIES.items() %}
+      <label class="chip" style="--c: {{ colors[key] }}"><input type="checkbox" class="series-check" value="{{ key }}" checked><span>{{ label }}</span></label>
+      {% endfor %}
+    </div>
   </div>
   <div class="chart-wrap"><canvas id="mainChart" aria-label="Chart of income, expense, investment, savings and emergency fund"></canvas></div>
-  <p id="chart-note" class="small text-muted mt-2 mb-0">Showing {{ period_label }}. Tick or untick a category to show or hide it. Expense shows money going out; the others show net money in.</p>
+  <p id="chart-note" class="small text-muted mt-2 mb-0">Showing {{ period_label }}. Open the ☰ menu to change the timeframe, and tick or untick a category to show or hide it. Expense shows money going out; the others show net money in.</p>
 </div></div>
 
 <h5 class="mb-3">Summary · {{ period_label }}</h5>
@@ -26,7 +36,7 @@
   <div class="kpi"><span>Saved</span><strong>{{ summary.saved|peso }}</strong></div>
   <div class="kpi"><span>Emergency fund</span><strong>{{ summary.emergency|peso }}</strong></div>
   <div class="kpi"><span>Avg. daily spend</span><strong>{{ summary.avg_daily|peso }}</strong></div>
-  <div class="kpi"><span>Goals achieved</span><strong>{{ summary.goals_count }} · {{ summary.goal_spent|peso }}</strong></div>
+  <div class="kpi"><span>Goals achieved (in expenses)</span><strong>{{ summary.goals_count }} · {{ summary.goal_spent|peso }}</strong></div>
 </div>
 
 <div class="row g-4 mb-4">
@@ -54,11 +64,11 @@
 </div>
 
 <div class="card shadow-sm mb-4"><div class="card-body">
-  <h6 class="card-title">Goals achieved in this period</h6>
+  <h6 class="card-title">🏆 Goals achieved in this period</h6>
   {% if not achieved %}<p class="text-muted small mb-0">No goals achieved in this period.</p>{% endif %}
   {% for g in achieved %}
   <div class="achieved-item">
-    <strong>{{ g.name }}</strong> <span class="small text-muted">· {{ g.achieved_at|dt }} · {{ g.spent|peso }}</span>
+    <strong>✅ {{ g.name }}</strong> <span class="small text-muted">· {{ g.achieved_at|dt }} · {{ g.spent|peso }}</span>
     <div class="small text-muted">From: {% for p in g.parts %}{{ icon(ACCOUNT_ICONS[p.type], 'sm') if p.type }} {{ p.name }} {{ p.amount|peso }}{{ ' · ' if not loop.last }}{% endfor %}</div>
   </div>
   {% endfor %}

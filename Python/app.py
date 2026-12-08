@@ -24,7 +24,7 @@ ACCOUNT_TYPES = {"bank": "Bank", "digital": "Digital Bank", "cash": "Cash"}
 # icon names defined in Web/_sprite.html
 ACCOUNT_ICONS = {"bank": "bank", "digital": "card", "cash": "cash"}
 CATEGORIES = {"income": "Income", "expense": "Expense", "investment": "Investment",
-              "savings": "Savings", "emergency": "Emergency fund"}   # "goal" is used internally
+              "savings": "Savings", "emergency": "Emergency fund"}
 CHART_COLORS = {"income": "#1fa463", "expense": "#e5484d", "investment": "#3b82f6",
                 "savings": "#f5a524", "emergency": "#8b5cf6"}
 TIERS = [(1_000_000, "₱1M"), (5_000_000, "₱5M"), (10_000_000, "₱10M")]
@@ -96,7 +96,9 @@ def init_db():
             cur = c.execute("INSERT INTO accounts(user_id,name,type) VALUES(?,?,?)", (uid, "Cash", "cash"))
             c.execute("UPDATE transactions SET account_id=? WHERE user_id=? AND account_id IS NULL",
                       (cur.lastrowid, uid))
-        c.execute("UPDATE transactions SET category='goal' WHERE goal_id IS NOT NULL AND category='savings'")
+        # goal payments count as expenses (they stay linked to their goal through goal_id)
+        c.execute("UPDATE transactions SET category='expense' "
+                  "WHERE category='goal' OR (goal_id IS NOT NULL AND category='savings')")
 
 
 init_db()
@@ -592,7 +594,7 @@ def achieve_goal(gid):
     for aid, amt in alloc:
         db().execute("INSERT INTO transactions(user_id,account_id,kind,amount,note,category,goal_id) "
                      "VALUES(?,?,?,?,?,?,?)",
-                     (session["user_id"], aid, "withdraw", amt, f"Goal achieved: {goal['name']}", "goal", gid))
+                     (session["user_id"], aid, "withdraw", amt, f"Goal achieved: {goal['name']}", "expense", gid))
     db().execute("UPDATE goals SET achieved=1, achieved_at=datetime('now','localtime') WHERE id=?", (gid,))
     db().commit()
     flash(f"🎉 Goal achieved: {goal['name']}!", "success")
@@ -656,16 +658,15 @@ def analytics():
     series = {c: [0.0] * len(buckets) for c in CATEGORIES}
 
     goal_spent, expense_notes, biggest = 0.0, {}, None
-    rows = db().execute("SELECT kind, amount, category, note, created_at FROM transactions "
+    rows = db().execute("SELECT kind, amount, category, note, created_at, goal_id FROM transactions "
                         "WHERE user_id=? AND date(created_at) >= ?", (uid, start.isoformat())).fetchall()
     for r in rows:
         day = datetime.strptime(r["created_at"][:10], "%Y-%m-%d").date()
         if day > today:
             continue
         cat, inflow = r["category"], r["kind"] == "deposit"
-        if cat == "goal":
-            goal_spent += r["amount"] if not inflow else -r["amount"]
-            continue
+        if r["goal_id"]:
+            goal_spent += r["amount"] if not inflow else -r["amount"]   # also counted as an expense below
         if cat not in series:
             continue
         val = r["amount"] if (inflow != (cat == "expense")) else -r["amount"]
