@@ -54,11 +54,11 @@
 </div>
 
 <div class="card shadow-sm mb-4"><div class="card-body">
-  <h6 class="card-title">🏆 Goals achieved in this period</h6>
+  <h6 class="card-title">Goals achieved in this period</h6>
   {% if not achieved %}<p class="text-muted small mb-0">No goals achieved in this period.</p>{% endif %}
   {% for g in achieved %}
   <div class="achieved-item">
-    <strong>✅ {{ g.name }}</strong> <span class="small text-muted">· {{ g.achieved_at|dt }} · {{ g.spent|peso }}</span>
+    <strong>{{ g.name }}</strong> <span class="small text-muted">· {{ g.achieved_at|dt }} · {{ g.spent|peso }}</span>
     <div class="small text-muted">From: {% for p in g.parts %}{{ icon(ACCOUNT_ICONS[p.type], 'sm') if p.type }} {{ p.name }} {{ p.amount|peso }}{{ ' · ' if not loop.last }}{% endfor %}</div>
   </div>
   {% endfor %}
