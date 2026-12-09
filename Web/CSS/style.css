@@ -223,3 +223,30 @@ body.auth { margin: 0; background: #fff; min-height: 100vh; }
 .dropdown-item { border-radius: 10px; padding: .45rem .9rem; }
 .dropdown-item:hover { background: #eaf7f0; color: var(--g-dark); }
 .dropdown-item.active, .dropdown-item:active { background: var(--g); color: #fff; }
+
+/* ============ password hide / show ============ */
+.pw-wrap { position: relative; flex: 1; min-width: 0; width: 100%; }
+.pw-wrap input { width: 100%; padding-right: 2.4rem !important; }
+.pw-eye { position: absolute; right: 0; top: 50%; transform: translateY(-50%); background: none; border: 0;
+  padding: .25rem; cursor: pointer; line-height: 1; }
+.pw-eye .icon { color: var(--g-dark); width: 1.3em; height: 1.3em; vertical-align: 0; }
+.field-row .pw-wrap { display: block; }
+
+/* ============ history + missions + stats ============ */
+.hist-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.menu-btn .icon { color: currentColor; width: 20px; height: 20px; vertical-align: 0; }
+.mission.is-upcoming { opacity: .6; }
+.mission .progress { height: 10px; }
+.mission-desc { font-size: .85rem; color: var(--muted); }
+.mission-tag { font-size: .7rem; font-weight: 600; color: var(--g-dark); background: #e6f4ec; border-radius: 50px; padding: .1rem .55rem; margin-left: .35rem; }
+.swap-item { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .7rem 0; border-bottom: 1px solid #e3ede7; }
+.swap-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: .75rem; }
+.trophy { text-align: center; padding: .8rem .5rem; border: 1px solid #e3ede7; border-radius: 16px; }
+.trophy .icon { width: 2rem; height: 2rem; color: #c98a00; display: block; margin: 0 auto .3rem; }
+.trophy.locked { opacity: .45; }
+.trophy.locked .icon { color: var(--muted); }
+.trophy strong { display: block; font-size: .82rem; }
+.trophy small { color: var(--muted); font-size: .7rem; }
+.reminder { border-radius: 14px; font-size: .9rem; }
+.btn-link-sm { background: none; border: 0; color: var(--g-dark); font-size: .8rem; text-decoration: underline; padding: 0; cursor: pointer; }

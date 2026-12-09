@@ -1,0 +1,3 @@
+{% for level, text in reminders or [] %}
+<div class="alert alert-{{ level }} reminder py-2">{{ text }}</div>
+{% endfor %}

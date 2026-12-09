@@ -23,7 +23,7 @@
     </div>
   </div>
   <div class="chart-wrap"><canvas id="mainChart" aria-label="Chart of income, expense, investment, savings and emergency fund"></canvas></div>
-  <p id="chart-note" class="small text-muted mt-2 mb-0">Showing {{ period_label }}. Open the ☰ menu to change the timeframe, and tick or untick a category to show or hide it. Expense shows money going out; the others show net money in.</p>
+  <p id="chart-note" class="small text-muted mt-2 mb-0">Showing {{ period_label }}. Use the three-line menu button to change the timeframe, and tick or untick a category to show or hide it. Expense shows money going out; the others show net money in.</p>
 </div></div>
 
 <h5 class="mb-3">Summary · {{ period_label }}</h5>
@@ -84,7 +84,7 @@
 (function () {
   if (typeof Chart === 'undefined') { document.getElementById('chart-note').textContent = 'The chart library could not load. Check your internet connection and refresh.'; return; }
   var data = JSON.parse(document.getElementById('chart-data').textContent);
-  var peso = function (v) { return '₱' + Number(v).toLocaleString('en-PH'); };
+  var peso = function (v) { return window.CUR + Number(v).toLocaleString('en-PH'); };
   var many = data.labels.length > 40;
   var chart = new Chart(document.getElementById('mainChart'), {
     type: 'line',

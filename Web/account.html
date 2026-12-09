@@ -45,4 +45,71 @@
     <div class="col-12"><button class="btn btn-success">Save Recovery Question</button></div>
   </form>
 </div></div>
+
+<div class="card shadow-sm mb-4"><div class="card-body">
+  <h5 class="card-title">Financial preferences</h5>
+  <p class="text-muted small">These power your missions: the amounts they suggest and when they remind you.</p>
+  <form method="post" action="{{ url_for('update_preferences') }}" class="row g-3">
+    <div class="col-12 col-sm-6"><label class="form-label">Primary currency</label>
+      <select name="currency" class="form-select">
+        {% for k, v in currencies.items() %}<option value="{{ k }}" {{ 'selected' if k == current_user.currency }}>{{ v[1] }}</option>{% endfor %}
+      </select></div>
+    <div class="col-12 col-sm-6"><label class="form-label">Payday schedule</label>
+      <select name="payday_schedule" class="form-select">
+        {% for k, v in schedules.items() %}<option value="{{ k }}" {{ 'selected' if k == current_user.payday_schedule }}>{{ v }}</option>{% endfor %}
+      </select></div>
+    <div class="col-12 col-sm-6"><label class="form-label">Default mission difficulty</label>
+      <select name="difficulty" class="form-select">
+        {% for k, v in difficulties.items() %}<option value="{{ k }}" {{ 'selected' if k == current_user.difficulty }}>{{ v[0] }} ({{ cur }}{{ '{:,}'.format(v[1]) }}{{ ' to ' ~ cur ~ '{:,}'.format(v[2]) if k != 'aggressive' else '+' }})</option>{% endfor %}
+      </select></div>
+    <div class="col-12 col-sm-6"><label class="form-label">Primary default goal</label>
+      <select name="default_goal_id" class="form-select">
+        <option value="">None</option>
+        {% for g in goals %}<option value="{{ g.id }}" {{ 'selected' if g.id == current_user.default_goal_id }}>{{ g.name }}</option>{% endfor %}
+      </select></div>
+    <div class="col-12"><p class="small text-muted mb-0">Quick-log missions send money to your default goal unless you pick another. Changing the currency only changes the symbol shown; amounts are not converted.</p></div>
+    <div class="col-12"><button class="btn btn-success">Save Preferences</button></div>
+  </form>
+</div></div>
+
+<div class="card shadow-sm mb-4"><div class="card-body">
+  <h5 class="card-title">Motivation hub</h5>
+  <div class="kpi-grid mb-3">
+    <div class="kpi"><span>Total lifetime saved</span><strong class="text-success">{{ stats.lifetime|peso }}</strong></div>
+    <div class="kpi"><span>Saving streak (weeks)</span><strong>{{ stats.streak.week }} <small class="text-muted fw-normal">best {{ stats.streak.best_week }}</small></strong></div>
+    <div class="kpi"><span>Saving streak (days)</span><strong>{{ stats.streak.day }} <small class="text-muted fw-normal">best {{ stats.streak.best_day }}</small></strong></div>
+    <div class="kpi"><span>Missions completed</span><strong>{{ stats.missions_done }}</strong></div>
+  </div>
+  <p class="small text-muted">Lifetime saved counts every deposit logged as Savings, Emergency fund or Investment, so it does not drop when you spend or fund a goal.</p>
+  <h6>Trophy shelf <span class="text-muted small">{{ stats.unlocked }} of {{ stats.badges|length }} unlocked</span></h6>
+  <div class="badge-grid">
+    {% for name, desc, ok in stats.badges %}
+    <div class="trophy {{ '' if ok else 'locked' }}">{{ icon('trophy' if ok else 'lock') }}<strong>{{ name }}</strong><small>{{ desc }}</small></div>
+    {% endfor %}
+  </div>
+</div></div>
+
+<div class="card shadow-sm mb-4"><div class="card-body">
+  <h5 class="card-title">Reminders</h5>
+  <p class="text-muted small">Reminders appear inside the app on your Dashboard and Missions pages.</p>
+  <form method="post" action="{{ url_for('update_notifications') }}">
+    <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" name="notify_checkin" id="n1" {{ 'checked' if current_user.notify_checkin }}><label class="form-check-label" for="n1">Daily check-in nudge</label></div>
+    <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" name="notify_payday" id="n2" {{ 'checked' if current_user.notify_payday }}><label class="form-check-label" for="n2">Payday alert</label></div>
+    <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" role="switch" name="notify_streak" id="n3" {{ 'checked' if current_user.notify_streak }}><label class="form-check-label" for="n3">Streak-saver warning (after 6 PM)</label></div>
+    <button class="btn btn-success">Save Reminders</button>
+  </form>
+</div></div>
+
+<div class="card shadow-sm mb-4 border-danger-subtle"><div class="card-body">
+  <h5 class="card-title">Data controls</h5>
+  <p class="text-muted small">Enter your password to confirm. Both actions cannot be undone.</p>
+  <form method="post" class="row g-3" id="dangerForm">
+    <div class="col-12"><label class="form-label">Current password</label>
+      <input type="password" name="current_password" class="form-control" autocomplete="current-password" required></div>
+    <div class="col-12 d-flex flex-wrap gap-2">
+      <button class="btn btn-outline-danger" formaction="{{ url_for('reset_data') }}" onclick="return confirm('Erase all accounts, transactions, goals and missions? Your login stays.')">Reset All Data</button>
+      <button class="btn btn-danger" formaction="{{ url_for('delete_user') }}" onclick="return confirm('Permanently delete your account and everything in it?')">Delete Account</button>
+    </div>
+  </form>
+</div></div>
 {% endblock %}

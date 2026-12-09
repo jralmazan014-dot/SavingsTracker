@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Missions · Savings Tracker{% endblock %}
+{% block content %}
+{% include "_reminders.html" %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h4 class="mb-0">Missions</h4>
+  <form method="post" action="{{ url_for('mission_random') }}"><button class="btn btn-success">Generate Random Mission</button></form>
+</div>
+
+<div class="kpi-grid mb-4">
+  <div class="kpi"><span>Weekly streak</span><strong>{{ streak.week }} <small class="text-muted fw-normal">best {{ streak.best_week }}</small></strong></div>
+  <div class="kpi"><span>Daily streak</span><strong>{{ streak.day }} <small class="text-muted fw-normal">best {{ streak.best_day }}</small></strong></div>
+  <div class="kpi"><span>Missions completed</span><strong>{{ done_count }}</strong></div>
+</div>
+
+{% if not accounts %}<div class="alert alert-info">Add a bank, digital bank or cash on the Dashboard first. Missions count the deposits you log there.</div>{% endif %}
+
+<div class="card shadow-sm mb-4"><div class="card-body">
+  <h5 class="card-title">Growing missions</h5>
+  <p class="text-muted small">Finish one and a slightly harder version appears.</p>
+  {% set items = groups.grow %}{% include "_mission_list.html" %}
+</div></div>
+
+<div class="card shadow-sm mb-4"><div class="card-body">
+  <h5 class="card-title">Daily and weekly quests</h5>
+  <p class="text-muted small">These reset on their own every day or week.</p>
+  {% set items = groups.loop %}{% include "_mission_list.html" %}
+</div></div>
+
+<div class="card shadow-sm mb-4"><div class="card-body">
+  <h5 class="card-title">Spend-swap missions</h5>
+  <p class="text-muted small">Start any of these the moment you resist an impulse purchase.</p>
+  {% for m in swap %}
+  <div class="swap-item">
+    <div><strong>{{ m.title }}</strong><div class="mission-desc">{{ m.desc }}</div></div>
+    <button type="button" class="btn btn-sm btn-success flex-none" data-bs-toggle="modal" data-bs-target="#logModal"
+            data-code="{{ m.code }}" data-mid="" data-title="{{ m.title }}" data-label="{{ m.label }}"
+            data-rate="{{ m.rate }}" data-per="{{ m.per }}" data-rates="" data-confirm="{{ m.confirm }}" data-fixed="0">Log It</button>
+  </div>
+  {% endfor %}
+</div></div>
+
+<div class="card shadow-sm mb-4" id="random"><div class="card-body">
+  <h5 class="card-title">Random mission</h5>
+  {% if groups.random %}{% set items = groups.random %}{% include "_mission_list.html" %}
+  {% else %}<p class="text-muted mb-0">Press Generate Random Mission for a bite-sized challenge that lasts until the end of today.</p>{% endif %}
+</div></div>
+
+<div class="card shadow-sm mb-4"><div class="card-body">
+  <h5 class="card-title">Seasonal missions</h5>
+  {% if groups.season %}{% set items = groups.season %}{% include "_mission_list.html" %}
+  {% else %}<p class="text-muted mb-0">Nothing seasonal right now. Month-End Cleanup appears on the last day of each month. Holiday Prep Sprint and the 13th-Month Bonus Shield appear in November.</p>{% endif %}
+</div></div>
+
+<div class="card shadow-sm mb-4"><div class="card-body">
+  <h5 class="card-title">Recently completed</h5>
+  {% if not done %}<p class="text-muted mb-0">No completed missions yet.</p>{% endif %}
+  {% for m in done %}
+  <div class="achieved-item d-flex justify-content-between gap-2">
+    <strong>{{ m.title }}</strong><span class="small text-muted text-end">{{ m.progress }} · {{ m.done_at|dt }}</span>
+  </div>
+  {% endfor %}
+</div></div>
+
+<!-- MODAL: log a mission -->
+<div class="modal fade" id="logModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" action="{{ url_for('mission_log') }}">
+      <div class="modal-header"><h5 class="modal-title" id="log-title">Log mission</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <input type="hidden" name="code" id="log-code"><input type="hidden" name="mission_id" id="log-mid">
+        <div class="row g-3">
+          <div class="col-12" id="log-value-wrap"><label class="form-label" id="log-label">Amount</label>
+            <input name="value" id="log-value" type="number" step="0.01" min="0.01" class="form-control" placeholder="0.00"></div>
+          <div class="col-12 d-none" id="log-rate-wrap"><label class="form-label">Percent to lock away</label>
+            <select name="rate" id="log-rate" class="form-select"></select></div>
+          <div class="col-12"><div class="fw-semibold" id="log-preview"></div></div>
+          <div class="col-12"><label class="form-label">Save it in</label>
+            <select name="account_id" class="form-select" required>
+              {% for a in accounts %}<option value="{{ a.id }}">{{ a.name }} ({{ ACCOUNT_TYPES[a.type] }})</option>{% endfor %}
+            </select></div>
+          <div class="col-12"><label class="form-label">Send to goal</label>
+            <select name="goal_id" class="form-select">
+              <option value="">No goal, just log the deposit</option>
+              {% for g in goals %}<option value="{{ g.id }}" {{ 'selected' if g.id == default_goal }}>{{ g.name }}</option>{% endfor %}
+            </select></div>
+          <div class="col-12 d-none" id="log-confirm-wrap"><div class="form-check">
+            <input class="form-check-input" type="checkbox" id="log-confirm"><label class="form-check-label" for="log-confirm" id="log-confirm-label"></label></div></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-success" {{ 'disabled' if not accounts }}>Save</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var money = function (n) { return window.CUR + Number(n).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
+  var modal = document.getElementById('logModal'), value = document.getElementById('log-value'),
+      rateSel = document.getElementById('log-rate'), prev = document.getElementById('log-preview'),
+      conf = document.getElementById('log-confirm'), cfg = {};
+  function amount() {
+    if (cfg.fixed > 0) return cfg.fixed;
+    var v = parseFloat(value.value) || 0;
+    if (cfg.rates.length) return Math.round(v * (parseInt(rateSel.value, 10) || 0)) / 100;
+    if (cfg.per) return Math.floor(v / cfg.per) * cfg.rate;
+    return Math.round(v * cfg.rate * 100) / 100;
+  }
+  function update() { var a = amount(); prev.textContent = a > 0 ? 'You will save ' + money(a) : ''; }
+  modal.addEventListener('show.bs.modal', function (e) {
+    var d = e.relatedTarget.dataset;
+    cfg = { fixed: parseFloat(d.fixed) || 0, rate: parseFloat(d.rate) || 1, per: parseInt(d.per, 10) || 0,
+            rates: d.rates ? d.rates.split(',') : [] };
+    document.getElementById('log-title').textContent = d.title;
+    document.getElementById('log-code').value = d.code; document.getElementById('log-mid').value = d.mid;
+    document.getElementById('log-label').textContent = d.label;
+    var fixed = cfg.fixed > 0;
+    document.getElementById('log-value-wrap').classList.toggle('d-none', fixed);
+    value.required = !fixed; value.value = '';
+    document.getElementById('log-rate-wrap').classList.toggle('d-none', !cfg.rates.length);
+    rateSel.innerHTML = cfg.rates.map(function (r) { return '<option value="' + r + '">' + r + '%</option>'; }).join('');
+    document.getElementById('log-confirm-wrap').classList.toggle('d-none', !d.confirm);
+    document.getElementById('log-confirm-label').textContent = d.confirm || '';
+    conf.checked = false; conf.required = !!d.confirm;
+    update();
+  });
+  value.addEventListener('input', update); rateSel.addEventListener('change', update);
+})();
+</script>
+{% endblock %}

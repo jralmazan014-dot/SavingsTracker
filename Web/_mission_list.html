@@ -1,0 +1,21 @@
+{% for m in items %}
+<div class="mission {{ 'is-upcoming' if m.state == 'upcoming' }}">
+  <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+    <div class="flex-fill">
+      <strong>{{ m.title }}</strong>{% if m.state == 'upcoming' %}<span class="mission-tag">Starts {{ m.starts.strftime('%a, %b') }} {{ m.starts.day }}</span>{% endif %}
+      <div class="mission-desc">{{ m.desc }}</div>
+    </div>
+    {% if m.state == 'active' and m.manual %}
+    <div class="d-flex gap-2">
+      {% if m.code.startswith('r_') %}<form method="post" action="{{ url_for('mission_skip', mid=m.id) }}"><button class="btn btn-sm btn-outline-secondary">Skip</button></form>{% endif %}
+      <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#logModal"
+              data-code="{{ m.code }}" data-mid="{{ m.id }}" data-title="{{ m.title }}" data-label="{{ m.label }}"
+              data-rate="{{ m.rate }}" data-per="{{ m.per }}" data-rates="{{ m.rates|join(',') }}"
+              data-confirm="{{ m.confirm }}" data-fixed="{{ m.fixed }}" {{ 'disabled' if m.code == 'spare' and not m.fixed }}>Log It</button>
+    </div>
+    {% endif %}
+  </div>
+  {% if m.state == 'active' and not m.manual %}<div class="progress my-2"><div class="progress-bar" style="width: {{ m.pct }}%"></div></div>{% endif %}
+  {% if m.state != 'upcoming' %}<div class="small text-muted mt-1">{{ m.progress }}</div>{% endif %}
+</div>
+{% endfor %}
